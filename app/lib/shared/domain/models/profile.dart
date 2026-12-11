@@ -29,6 +29,22 @@ class LivingHabits {
     guests: GuestsFrequency.fromWire(j['guests'] as String?),
   );
 
+  LivingHabits copyWith({
+    DailySchedule? schedule,
+    int? cleanliness,
+    SmokingHabit? smoking,
+    bool? hasPets,
+    bool? acceptsPets,
+    GuestsFrequency? guests,
+  }) => LivingHabits(
+    schedule: schedule ?? this.schedule,
+    cleanliness: cleanliness ?? this.cleanliness,
+    smoking: smoking ?? this.smoking,
+    hasPets: hasPets ?? this.hasPets,
+    acceptsPets: acceptsPets ?? this.acceptsPets,
+    guests: guests ?? this.guests,
+  );
+
   Map<String, dynamic> toJson() => {
     'schedule': schedule.wire,
     'cleanliness': cleanliness,
@@ -88,6 +104,41 @@ class Profile {
   final Set<int> zoneIds;
 
   bool get isHost => modes.contains(UserMode.ofrezcoHabitacion);
+
+  /// Copia. Para borrar campos opcionales usa los flags `clear*`.
+  Profile copyWith({
+    String? displayName,
+    String? bio,
+    String? avatarPath,
+    String? occupation,
+    String? university,
+    BudgetRange? budget,
+    LivingHabits? habits,
+    DateTime? moveInDate,
+    bool? isVisible,
+    bool? onboardingCompleted,
+    Set<UserMode>? modes,
+    Set<int>? zoneIds,
+    bool clearBudget = false,
+    bool clearMoveInDate = false,
+    bool clearBio = false,
+    bool clearOccupation = false,
+    bool clearUniversity = false,
+  }) => Profile(
+    id: id,
+    displayName: displayName ?? this.displayName,
+    bio: clearBio ? null : (bio ?? this.bio),
+    avatarPath: avatarPath ?? this.avatarPath,
+    occupation: clearOccupation ? null : (occupation ?? this.occupation),
+    university: clearUniversity ? null : (university ?? this.university),
+    budget: clearBudget ? null : (budget ?? this.budget),
+    habits: habits ?? this.habits,
+    moveInDate: clearMoveInDate ? null : (moveInDate ?? this.moveInDate),
+    isVisible: isVisible ?? this.isVisible,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    modes: modes ?? this.modes,
+    zoneIds: zoneIds ?? this.zoneIds,
+  );
   bool get isSeeker => modes.any((m) => m.isSeeker);
 
   /// Acepta la fila de `profiles` y, opcionalmente, los embebidos de PostgREST

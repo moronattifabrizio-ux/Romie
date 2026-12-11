@@ -64,6 +64,8 @@ class RomieFailure implements Exception {
         'Confirma que eres mayor de edad para continuar.',
       'NO_ACTIVE_MODE' => 'Elige al menos una modalidad: busco habitación, busco roomie u ofrezco habitación.',
       'BUDGET_REQUIRED' => 'Indica tu presupuesto mensual para continuar.',
+      'TERMS_NOT_ACCEPTED' =>
+        'Acepta los Términos y el Aviso de Privacidad para continuar.',
       _ => 'Completa tu perfil para continuar.',
     },
     RomieFailureKind.listingLimitReached =>

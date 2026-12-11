@@ -13,6 +13,10 @@ class RomieApp extends ConsumerWidget {
       title: 'Romie',
       debugShowCheckedModeBanner: false,
       theme: RomieTheme.light(),
+      // Español de México para componentes del sistema (calendario, diálogos…).
+      locale: const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX'), Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
     );
   }

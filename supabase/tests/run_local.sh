@@ -1,28 +1,35 @@
 #!/usr/bin/env bash
-# Valida migraciones + seed + pruebas RLS en un PostgreSQL local "pelón"
-# (sin Docker). Crea una base temporal, aplica el stub de Supabase, todas las
-# migraciones en orden, el seed y las pruebas; al final la elimina.
+# Valida migraciones + seed + pruebas en un PostgreSQL local "pelón" (sin Docker).
+# Cada archivo tests/*_test.sql corre en una base temporal limpia con el stub
+# de Supabase y todas las migraciones aplicadas.
 #
-# Uso:  PGUSER=postgres ./supabase/tests/run_local.sh
+# Uso:
+#   PGUSER=postgres ./supabase/tests/run_local.sh          # todas las pruebas
+#   PGUSER=postgres ./supabase/tests/run_local.sh --seed   # migraciones + seed
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DB="romie_test_$$"
-PSQL=(psql -X -q -v ON_ERROR_STOP=1 -d "$DB")
+fresh_db() {
+  local db="$1"
+  createdb "$db"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f tests/_local_supabase_stub.sql
+  for f in migrations/*.sql; do
+    psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$f"
+  done
+}
 
-createdb "$DB"
-trap 'dropdb --if-exists "$DB"' EXIT
-
-"${PSQL[@]}" -f tests/_local_supabase_stub.sql
-for f in migrations/*.sql; do
-  echo "→ $f"
-  "${PSQL[@]}" -f "$f"
-done
+DBS=()
+trap 'for d in "${DBS[@]}"; do dropdb --if-exists "$d"; done' EXIT
 
 if [[ "${1:-}" == "--seed" ]]; then
-  echo "→ seed.sql"
-  "${PSQL[@]}" -f seed.sql
-  "${PSQL[@]}" -c "select z.colonia, count(*) as publicaciones from listings l join zones z on z.id = l.zone_id group by 1 order by 2 desc;"
-else
-  "${PSQL[@]}" -f tests/rls_test.sql
+  db="romie_seed_$$"; DBS+=("$db"); fresh_db "$db"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f seed.sql
+  psql -X -q -d "$db" -c "select z.colonia, count(*) as publicaciones from listings l join zones z on z.id = l.zone_id group by 1 order by 2 desc;"
+  exit 0
 fi
+
+for t in tests/*_test.sql; do
+  echo "→ $t"
+  db="romie_test_$$_$(basename "$t" .sql)"; DBS+=("$db"); fresh_db "$db"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$t"
+done

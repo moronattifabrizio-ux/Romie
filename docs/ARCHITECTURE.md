@@ -114,11 +114,34 @@ enviar mensajes (RLS). La app muestra el Paywall sin ocultar el match.
 | RM001 | Límite diario de likes | `dailyLikeLimitReached` |
 | RM002 | Requiere Premium | `premiumRequired` |
 | RM003 | Menor de edad | `underage` |
-| RM004 | Onboarding incompleto (detail: `EMAIL_NOT_VERIFIED`, `ADULT_NOT_CONFIRMED`, `NO_ACTIVE_MODE`, `BUDGET_REQUIRED`, `PROFILE`) | `onboardingIncomplete` |
+| RM004 | Onboarding incompleto (detail: `EMAIL_NOT_VERIFIED`, `ADULT_NOT_CONFIRMED`, `TERMS_NOT_ACCEPTED`, `NO_ACTIVE_MODE`, `BUDGET_REQUIRED`, `PROFILE`) | `onboardingIncomplete` |
+| 22023 | Argumento inválido (`TOO_MANY_ZONES`: máx. 5 zonas) | `unknown` |
 | RM005 | Límite de publicaciones activas | `listingLimitReached` |
 | RM006 | Objetivo inválido (p. ej. tu propia publicación) | `invalidTarget` |
 | 42501 | Bloqueado por RLS/privilegios | `forbidden` |
 
-## 3. Fuera del MVP
+## 3. Sesión y onboarding (Fase 2)
+
+```
+sin sesión ──registro──▶ revisa tu correo ──enlace/deep link──▶ onboarding ──▶ tabs
+     ▲                        │ (login sin confirmar vuelve aquí)        │
+     └────────────── cerrar sesión ◀──────────────────────────────────────┘
+```
+
+- `sessionProvider` (Riverpod) combina auth + perfil en un estado: `Loading`, `SignedOut`,
+  `AwaitingEmailConfirmation`, `NeedsOnboarding`, `Ready`, `Error`.
+- `sessionRedirect()` (función pura, con tests) decide la ruta; go_router la reevalúa
+  en cada cambio de sesión.
+- **Onboarding atómico:** la RPC `complete_onboarding` guarda datos privados, perfil,
+  modalidades y zonas en una sola transacción; el trigger `guard_onboarding` hace la
+  validación final. Si algo falla, no queda nada a medias.
+- Pasos: edad (+18 y términos) → modalidades → sobre ti → presupuesto y zonas (solo si
+  busca) → hábitos. Las reglas viven en `OnboardingRules` (Dart puro) y replican las
+  del servidor para dar feedback inmediato.
+- RPCs de perfil: `set_my_modes` (≥1 modalidad; dejar de ofrecer pausa publicaciones;
+  buscar exige presupuesto) y `set_my_zones` (máx. 5).
+- **Modo mock:** `MockBackend` en memoria con las mismas reglas; se activa sin `.env`.
+
+## 4. Fuera del MVP
 
 Cobro de rentas o depósitos, contratos, mudanzas, IA externa.

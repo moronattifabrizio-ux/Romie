@@ -55,7 +55,9 @@ create function storage.foldername(name text) returns text[] language sql immuta
 $$;
 grant execute on function storage.foldername(text) to authenticated;
 
+set client_min_messages = error;
 create publication supabase_realtime;
+reset client_min_messages;
 
 -- Supabase concede por defecto todo en `public` a estos roles (luego la
 -- migración 004 lo restringe explícitamente).

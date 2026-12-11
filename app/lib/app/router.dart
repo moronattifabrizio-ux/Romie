@@ -1,27 +1,64 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/auth/presentation/sign_up_screen.dart';
+import '../features/auth/presentation/verify_email_screen.dart';
+import '../features/auth/presentation/welcome_screen.dart';
 import '../features/discover/presentation/discover_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/matches/presentation/matches_screen.dart';
 import '../features/messages/presentation/messages_screen.dart';
+import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import 'home_shell.dart';
+import 'routes.dart';
+import 'session.dart';
+import 'splash_screen.dart';
 
-abstract final class RomieRoutes {
-  static const discover = '/discover';
-  static const explore = '/explore';
-  static const matches = '/matches';
-  static const messages = '/messages';
-  static const profile = '/profile';
-}
+export 'routes.dart';
 
-/// Router principal. En la Fase 2 se añaden las rutas de auth/onboarding y un
-/// `redirect` que obliga a completar el onboarding antes de entrar a los tabs.
+/// Router principal. Cada cambio de [sessionProvider] reevalúa [sessionRedirect]:
+/// sin sesión → bienvenida; correo sin verificar → "revisa tu correo";
+/// perfil incompleto → onboarding; listo → tabs.
 final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
-    initialLocation: RomieRoutes.discover,
+  final session = ValueNotifier<SessionState>(ref.read(sessionProvider));
+  ref.listen(sessionProvider, (_, next) => session.value = next);
+  ref.onDispose(session.dispose);
+
+  final router = GoRouter(
+    initialLocation: RomieRoutes.splash,
+    refreshListenable: session,
+    redirect: (context, state) =>
+        sessionRedirect(session.value, state.uri.path),
     routes: [
+      GoRoute(
+        path: RomieRoutes.splash,
+        builder: (_, _) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: RomieRoutes.welcome,
+        builder: (_, _) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: RomieRoutes.signIn,
+        builder: (_, state) =>
+            SignInScreen(initialEmail: state.uri.queryParameters['email']),
+      ),
+      GoRoute(
+        path: RomieRoutes.signUp,
+        builder: (_, _) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: RomieRoutes.verifyEmail,
+        builder: (_, _) => const VerifyEmailScreen(),
+      ),
+      GoRoute(
+        path: RomieRoutes.onboarding,
+        builder: (_, _) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(navigationShell: shell),
         branches: [
@@ -62,6 +99,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RomieRoutes.profile,
                 builder: (_, _) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (_, _) => const EditProfileScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -69,4 +112,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });
